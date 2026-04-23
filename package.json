@@ -1,0 +1,18 @@
+{
+  "name": "smart-gram-panchayat",
+  "version": "1.0.0",
+  "description": "Smart Gram Panchayat Portal - Nawargaon (Pu), Wardha, Maharashtra",
+  "scripts": {
+    "install:all": "cd backend && npm install && cd ../frontend && npm install",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "setup": "cd backend && cp .env.example .env && echo 'Edit backend/.env with your DATABASE_URL and JWT_SECRET'",
+    "db:push": "cd backend && npx prisma db push",
+    "db:seed": "cd backend && node src/utils/seed.js",
+    "db:studio": "cd backend && npx prisma studio",
+    "build:frontend": "cd frontend && npm run build"
+  },
+  "keywords": ["gram-panchayat", "nawargaon", "wardha", "maharashtra", "village-portal", "digital-india"],
+  "author": "Gram Panchayat Nawargaon (Pu)",
+  "license": "MIT"
+}

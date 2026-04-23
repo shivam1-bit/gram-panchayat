@@ -1,0 +1,269 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            Int      @id @default(autoincrement())
+  name          String
+  email         String   @unique
+  phone         String?  @unique
+  password      String
+  role          Role     @default(CITIZEN)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  complaints          Complaint[]
+  certificateRequests CertificateRequest[]
+  auditLogs           AuditLog[]
+
+  @@index([email])
+  @@index([role])
+  @@map("users")
+}
+
+enum Role {
+  ADMIN
+  STAFF
+  CITIZEN
+}
+
+model VillageInfo {
+  id           Int      @id @default(autoincrement())
+  key          String   @unique
+  value        String
+  label        String
+  labelMr      String?
+  category     String   @default("general")
+  updatedAt    DateTime @updatedAt
+
+  @@map("village_info")
+}
+
+model Staff {
+  id          Int      @id @default(autoincrement())
+  name        String
+  nameMr      String?
+  designation String
+  designationMr String?
+  phone       String?
+  email       String?
+  department  String   @default("general")
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("staff")
+}
+
+model Complaint {
+  id          Int              @id @default(autoincrement())
+  trackingId  String           @unique @default(cuid())
+  userId      Int
+  title       String
+  description String
+  category    ComplaintCategory
+  status      ComplaintStatus  @default(PENDING)
+  priority    Priority         @default(MEDIUM)
+  address     String?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  user    User              @relation(fields: [userId], references: [id])
+  updates ComplaintUpdate[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([trackingId])
+  @@map("complaints")
+}
+
+enum ComplaintCategory {
+  ROAD
+  WATER
+  SANITATION
+  ELECTRICITY
+  DRAINAGE
+  LAND
+  OTHER
+}
+
+enum ComplaintStatus {
+  PENDING
+  IN_PROGRESS
+  RESOLVED
+  REJECTED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+model ComplaintUpdate {
+  id          Int      @id @default(autoincrement())
+  complaintId Int
+  status      ComplaintStatus
+  remark      String
+  updatedBy   Int
+  createdAt   DateTime @default(now())
+
+  complaint Complaint @relation(fields: [complaintId], references: [id])
+
+  @@index([complaintId])
+  @@map("complaint_updates")
+}
+
+model CertificateRequest {
+  id          Int               @id @default(autoincrement())
+  trackingId  String            @unique @default(cuid())
+  userId      Int
+  type        CertificateType
+  status      CertificateStatus @default(PENDING)
+  applicantName String
+  applicantNameMr String?
+  fatherName  String?
+  address     String
+  purpose     String?
+  remarks     String?
+  approvedBy  Int?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([status])
+  @@index([trackingId])
+  @@map("certificate_requests")
+}
+
+enum CertificateType {
+  BIRTH
+  DEATH
+  MARRIAGE
+  RESIDENCE
+  INCOME
+  CASTE
+  NO_DUES
+  BPL
+  NIRADHAR
+  FORM8
+}
+
+enum CertificateStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  READY
+}
+
+model Notice {
+  id          Int          @id @default(autoincrement())
+  title       String
+  titleMr     String?
+  content     String
+  contentMr   String?
+  type        NoticeType   @default(GENERAL)
+  isActive    Boolean      @default(true)
+  publishedAt DateTime     @default(now())
+  expiresAt   DateTime?
+  createdBy   Int
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([isActive])
+  @@index([publishedAt])
+  @@map("notices")
+}
+
+enum NoticeType {
+  GENERAL
+  TENDER
+  ELECTION
+  TAX
+  MEETING
+  EMERGENCY
+}
+
+model GalleryImage {
+  id          Int      @id @default(autoincrement())
+  title       String
+  titleMr     String?
+  description String?
+  imageUrl    String
+  category    String   @default("general")
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  @@map("gallery_images")
+}
+
+model Scheme {
+  id          Int      @id @default(autoincrement())
+  name        String
+  nameMr      String?
+  description String
+  descriptionMr String?
+  ministry    String?
+  benefit     String?
+  eligibility String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  @@map("schemes")
+}
+
+model TaxRecord {
+  id          Int      @id @default(autoincrement())
+  propertyNo  String   @unique
+  ownerName   String
+  address     String
+  taxAmount   Decimal  @db.Decimal(10, 2)
+  paidAmount  Decimal  @default(0) @db.Decimal(10, 2)
+  dueAmount   Decimal  @db.Decimal(10, 2)
+  financialYear String
+  isPaid      Boolean  @default(false)
+  paidOn      DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([propertyNo])
+  @@map("tax_records")
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int?
+  action    String
+  entity    String
+  entityId  Int?
+  details   String?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model Setting {
+  id        Int      @id @default(autoincrement())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
+
+  @@map("settings")
+}
